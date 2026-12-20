@@ -235,7 +235,7 @@ private fun FloatPanel(
         return r
     }
     fun decode(s: String): String {
-        var r = Conv.restore(s.replace("\uFFFD", ""))
+        var r = Conv.restore(s)
         if (deep) r = Conv.restore(r)
         return r
     }

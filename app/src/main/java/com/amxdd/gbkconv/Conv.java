@@ -7,13 +7,16 @@ public class Conv {
     private static final Charset GBK = Charset.forName("GBK");
     private static final Charset UTF8 = Charset.forName("UTF-8");
     private static final Charset LATIN1 = Charset.forName("ISO-8859-1");
-    // Unmappable bytes are kept as U+E000+byte (private use area) instead of
-    // being replaced by U+FFFD, so no byte is ever lost and the mojibake can
-    // always be converted back, even after two (deep) layers.
+    // Unmappable bytes are displayed as U+FFFD (�), followed by an invisible
+    // variation selector that remembers the original byte. Leftover bytes are
+    // always >= 0x80, so U+E0100+(byte-0x80) covers them all. This keeps the
+    // familiar � look without losing information, even after two (deep)
+    // layers. v2.2 private-use placeholders (U+E000+byte) still restore.
     private static final int PUA_BASE = 0xE000;
+    private static final int VS_BASE = 0xE0100;
 
     // UTF-8 bytes misread as GBK, byte-preserving: valid GBK pairs become
-    // mojibake characters, leftover bytes become private-use placeholders.
+    // mojibake characters, leftover bytes become � plus a hidden byte marker.
     public static String toMojibake(String s) {
         byte[] b = s.getBytes(UTF8);
         StringBuilder out = new StringBuilder();
@@ -44,7 +47,8 @@ public class Conv {
                     }
                 }
             }
-            out.append((char) (PUA_BASE + b0));
+            out.append('\uFFFD');
+            out.appendCodePoint(VS_BASE + (b0 - 0x80));
             i++;
         }
         return out.toString();
@@ -55,7 +59,18 @@ public class Conv {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c >= PUA_BASE && c <= PUA_BASE + 0xFF) {
+            int hidden = hiddenByteAt(s, i);
+            if (hidden >= 0) {
+                bytes.write(hidden);
+                i += 2; // skip the variation selector's surrogate pair
+            } else if (isHiddenMarker(s.codePointAt(i))) {
+                // Marker whose visible � was stripped somewhere: still a byte.
+                bytes.write(0x80 + (s.codePointAt(i) - VS_BASE));
+                i += 1; // skip the surrogate pair
+            } else if (c == '\uFFFD') {
+                // Old-style lossy � with no hidden byte: nothing to recover.
+                continue;
+            } else if (c >= PUA_BASE && c <= PUA_BASE + 0xFF) {
                 bytes.write(c - PUA_BASE);
             } else if (c < 0x80) {
                 bytes.write(c);
@@ -99,9 +114,29 @@ public class Conv {
         try { return new String(s.getBytes(UTF8), LATIN1); }
         catch (Exception e) { return s; }
     }
-    public static int countBad(String s){ int n=0; for(char c:s.toCharArray()) if(c==0xFFFD) n++; return n; }
+    // Only � without a hidden byte is truly unrecoverable.
+    public static int countBad(String s) {
+        int n = 0;
+        for (int i = 0; i < s.length(); i++)
+            if (s.charAt(i) == '\uFFFD' && hiddenByteAt(s, i) < 0) n++;
+        return n;
+    }
+
+    private static boolean isHiddenMarker(int cp) {
+        return cp >= VS_BASE && cp <= VS_BASE + 0x7F;
+    }
+
+    // If s[i] is � carrying a hidden byte, return that byte; otherwise -1.
+    private static int hiddenByteAt(String s, int i) {
+        if (s.charAt(i) != '\uFFFD' || i + 2 >= s.length()) return -1;
+        int cp = s.codePointAt(i + 1);
+        if (isHiddenMarker(cp)) return 0x80 + (cp - VS_BASE);
+        return -1;
+    }
 
     public static boolean hasPlaceholder(String s) {
+        for (int i = 0; i < s.length(); i++)
+            if (hiddenByteAt(s, i) >= 0 || isHiddenMarker(s.codePointAt(i))) return true;
         for (char c : s.toCharArray())
             if (c >= PUA_BASE && c <= PUA_BASE + 0xFF) return true;
         return false;
