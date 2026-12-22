@@ -42,4 +42,4 @@ gradle assembleRelease
 
 ## 协议
 
-MIT，见 [LICENSE](LICENSE)。
+MIT · No Anthropic，见 [LICENSE](LICENSE)。
