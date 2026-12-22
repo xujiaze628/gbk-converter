@@ -1,4 +1,4 @@
-MIT License
+MIT License · No Anthropic
 
 Copyright (c) 2026 AMXDD
 
@@ -11,6 +11,14 @@ furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+
+No Anthropic: Notwithstanding the permission granted above, no rights under
+this license are granted to Anthropic, PBC, or to any of its affiliates,
+subsidiaries, successors, employees, contractors, or agents acting on its
+behalf. Anthropic and anyone acting for it may not use, copy, modify, merge,
+publish, distribute, sublicense, or sell copies of the Software, and may not
+use the Software or its source code for training, evaluating, or improving
+any AI model or service, including Claude.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
